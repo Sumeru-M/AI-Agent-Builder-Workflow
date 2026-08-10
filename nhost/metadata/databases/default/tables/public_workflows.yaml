@@ -1,0 +1,180 @@
+table:
+  name: workflows
+  schema: public
+object_relationships:
+  - name: organization
+    using:
+      foreign_key_constraint_on: org_id
+array_relationships:
+  - name: runs
+    using:
+      foreign_key_constraint_on:
+        column: workflow_id
+        table:
+          name: workflow_runs
+          schema: public
+  - name: steps
+    using:
+      foreign_key_constraint_on:
+        column: workflow_id
+        table:
+          name: workflow_steps
+          schema: public
+  - name: triggers
+    using:
+      foreign_key_constraint_on:
+        column: workflow_id
+        table:
+          name: workflow_triggers
+          schema: public
+insert_permissions:
+  - role: editor
+    permission:
+      check:
+        organization:
+          members:
+            role:
+              _eq: editor
+            user_id:
+              _eq: X-Hasura-User-Id
+      set:
+        created_by: X-Hasura-User-Id
+      columns:
+        - org_id
+        - name
+        - description
+        - is_active
+  - role: owner
+    permission:
+      check:
+        organization:
+          members:
+            role:
+              _eq: owner
+            user_id:
+              _eq: X-Hasura-User-Id
+      set:
+        created_by: X-Hasura-User-Id
+      columns:
+        - org_id
+        - name
+        - description
+        - is_active
+select_permissions:
+  - role: editor
+    permission:
+      columns:
+        - id
+        - org_id
+        - name
+        - description
+        - is_active
+        - created_by
+        - created_at
+        - updated_at
+      filter:
+        organization:
+          members:
+            role:
+              _eq: editor
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true
+  - role: owner
+    permission:
+      columns:
+        - id
+        - org_id
+        - name
+        - description
+        - is_active
+        - created_by
+        - created_at
+        - updated_at
+      filter:
+        organization:
+          members:
+            role:
+              _eq: owner
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true
+  - role: viewer
+    permission:
+      columns:
+        - id
+        - org_id
+        - name
+        - description
+        - is_active
+        - created_by
+        - created_at
+        - updated_at
+      filter:
+        organization:
+          members:
+            role:
+              _eq: viewer
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true
+update_permissions:
+  - role: editor
+    permission:
+      columns:
+        - name
+        - description
+        - is_active
+      filter:
+        organization:
+          members:
+            role:
+              _eq: editor
+            user_id:
+              _eq: X-Hasura-User-Id
+      check:
+        organization:
+          members:
+            role:
+              _eq: editor
+            user_id:
+              _eq: X-Hasura-User-Id
+  - role: owner
+    permission:
+      columns:
+        - name
+        - description
+        - is_active
+      filter:
+        organization:
+          members:
+            role:
+              _eq: owner
+            user_id:
+              _eq: X-Hasura-User-Id
+      check:
+        organization:
+          members:
+            role:
+              _eq: owner
+            user_id:
+              _eq: X-Hasura-User-Id
+delete_permissions:
+  - role: editor
+    permission:
+      filter:
+        organization:
+          members:
+            role:
+              _eq: editor
+            user_id:
+              _eq: X-Hasura-User-Id
+  - role: owner
+    permission:
+      filter:
+        organization:
+          members:
+            role:
+              _eq: owner
+            user_id:
+              _eq: X-Hasura-User-Id

@@ -1,0 +1,74 @@
+type Mutation {
+  approveStep(
+    step_run_id: uuid!
+    decision: String!
+    comment: String
+  ): ApproveStepOutput
+}
+
+type Mutation {
+  saveWorkflow(
+    workflow: WorkflowInput!
+  ): SaveWorkflowOutput
+}
+
+type Mutation {
+  startWorkflowByWebhook(
+    token: String!
+    payload: jsonb
+  ): WebhookRunOutput
+}
+
+type Mutation {
+  triggerWorkflowRun(
+    workflow_id: uuid!
+    input: jsonb
+  ): TriggerWorkflowRunOutput
+}
+
+input WorkflowStepInput {
+  position: Int!
+  type: String!
+  name: String!
+  config: jsonb
+}
+
+input WorkflowTriggerInput {
+  type: String!
+  is_active: Boolean
+  config: jsonb
+  cron_expression: String
+  watched_table: String
+}
+
+input WorkflowInput {
+  id: uuid
+  org_id: uuid!
+  name: String!
+  description: String
+  steps: [WorkflowStepInput!]!
+  triggers: [WorkflowTriggerInput!]!
+}
+
+type TriggerWorkflowRunOutput {
+  workflow_run_id: uuid!
+  status: String!
+  message: String
+}
+
+type ApproveStepOutput {
+  workflow_run_id: uuid!
+  step_run_id: uuid!
+  status: String!
+  message: String
+}
+
+type SaveWorkflowOutput {
+  workflow_id: uuid!
+}
+
+type WebhookRunOutput {
+  workflow_run_id: uuid!
+  status: String!
+}
+

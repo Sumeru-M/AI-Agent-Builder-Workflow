@@ -1,0 +1,188 @@
+table:
+  name: workflow_steps
+  schema: public
+object_relationships:
+  - name: step_type
+    using:
+      foreign_key_constraint_on: type
+  - name: workflow
+    using:
+      foreign_key_constraint_on: workflow_id
+insert_permissions:
+  - role: editor
+    permission:
+      check:
+        _and:
+          - workflow:
+              organization:
+                members:
+                  role:
+                    _eq: editor
+                  user_id:
+                    _eq: X-Hasura-User-Id
+          - step_type:
+              privileged:
+                _eq: false
+      columns:
+        - workflow_id
+        - position
+        - type
+        - name
+        - config
+  - role: owner
+    permission:
+      check:
+        workflow:
+          organization:
+            members:
+              role:
+                _eq: owner
+              user_id:
+                _eq: X-Hasura-User-Id
+      columns:
+        - workflow_id
+        - position
+        - type
+        - name
+        - config
+select_permissions:
+  - role: editor
+    permission:
+      columns:
+        - id
+        - workflow_id
+        - position
+        - type
+        - name
+        - config
+        - created_at
+        - updated_at
+      filter:
+        workflow:
+          organization:
+            members:
+              role:
+                _eq: editor
+              user_id:
+                _eq: X-Hasura-User-Id
+      allow_aggregations: true
+  - role: owner
+    permission:
+      columns:
+        - id
+        - workflow_id
+        - position
+        - type
+        - name
+        - config
+        - created_at
+        - updated_at
+      filter:
+        workflow:
+          organization:
+            members:
+              role:
+                _eq: owner
+              user_id:
+                _eq: X-Hasura-User-Id
+      allow_aggregations: true
+  - role: viewer
+    permission:
+      columns:
+        - id
+        - workflow_id
+        - position
+        - type
+        - name
+        - config
+        - created_at
+        - updated_at
+      filter:
+        workflow:
+          organization:
+            members:
+              role:
+                _eq: viewer
+              user_id:
+                _eq: X-Hasura-User-Id
+      allow_aggregations: true
+update_permissions:
+  - role: editor
+    permission:
+      columns:
+        - position
+        - type
+        - name
+        - config
+      filter:
+        _and:
+          - workflow:
+              organization:
+                members:
+                  role:
+                    _eq: editor
+                  user_id:
+                    _eq: X-Hasura-User-Id
+          - step_type:
+              privileged:
+                _eq: false
+      check:
+        _and:
+          - workflow:
+              organization:
+                members:
+                  role:
+                    _eq: editor
+                  user_id:
+                    _eq: X-Hasura-User-Id
+          - step_type:
+              privileged:
+                _eq: false
+  - role: owner
+    permission:
+      columns:
+        - position
+        - type
+        - name
+        - config
+      filter:
+        workflow:
+          organization:
+            members:
+              role:
+                _eq: owner
+              user_id:
+                _eq: X-Hasura-User-Id
+      check:
+        workflow:
+          organization:
+            members:
+              role:
+                _eq: owner
+              user_id:
+                _eq: X-Hasura-User-Id
+delete_permissions:
+  - role: editor
+    permission:
+      filter:
+        _and:
+          - workflow:
+              organization:
+                members:
+                  role:
+                    _eq: editor
+                  user_id:
+                    _eq: X-Hasura-User-Id
+          - step_type:
+              privileged:
+                _eq: false
+  - role: owner
+    permission:
+      filter:
+        workflow:
+          organization:
+            members:
+              role:
+                _eq: owner
+              user_id:
+                _eq: X-Hasura-User-Id

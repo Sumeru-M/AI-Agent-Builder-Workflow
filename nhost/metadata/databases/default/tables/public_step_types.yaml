@@ -1,0 +1,25 @@
+table:
+  name: step_types
+  schema: public
+select_permissions:
+  - role: editor
+    permission:
+      columns:
+        - value
+        - description
+        - privileged
+      filter: {}
+  - role: owner
+    permission:
+      columns:
+        - value
+        - description
+        - privileged
+      filter: {}
+  - role: viewer
+    permission:
+      columns:
+        - value
+        - description
+        - privileged
+      filter: {}

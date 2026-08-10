@@ -1,0 +1,65 @@
+table:
+  name: workflow_outputs
+  schema: public
+object_relationships:
+  - name: organization
+    using:
+      foreign_key_constraint_on: org_id
+  - name: workflow_run
+    using:
+      foreign_key_constraint_on: workflow_run_id
+select_permissions:
+  - role: editor
+    permission:
+      columns:
+        - id
+        - org_id
+        - workflow_run_id
+        - step_run_id
+        - key
+        - value
+        - created_at
+      filter:
+        organization:
+          members:
+            role:
+              _eq: editor
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true
+  - role: owner
+    permission:
+      columns:
+        - id
+        - org_id
+        - workflow_run_id
+        - step_run_id
+        - key
+        - value
+        - created_at
+      filter:
+        organization:
+          members:
+            role:
+              _eq: owner
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true
+  - role: viewer
+    permission:
+      columns:
+        - id
+        - org_id
+        - workflow_run_id
+        - step_run_id
+        - key
+        - value
+        - created_at
+      filter:
+        organization:
+          members:
+            role:
+              _eq: viewer
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true

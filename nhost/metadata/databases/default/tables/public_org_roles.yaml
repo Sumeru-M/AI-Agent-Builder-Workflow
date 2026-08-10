@@ -1,0 +1,22 @@
+table:
+  name: org_roles
+  schema: public
+select_permissions:
+  - role: editor
+    permission:
+      columns:
+        - value
+        - description
+      filter: {}
+  - role: owner
+    permission:
+      columns:
+        - value
+        - description
+      filter: {}
+  - role: viewer
+    permission:
+      columns:
+        - value
+        - description
+      filter: {}

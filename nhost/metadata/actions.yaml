@@ -1,0 +1,68 @@
+actions:
+  - name: approveStep
+    definition:
+      kind: synchronous
+      handler: '{{WORKFLOW_HANDLER_BASE_URL}}/api/actions/approve-step'
+      headers:
+        - name: x-workflow-action-secret
+          value_from_env: WORKFLOW_ACTION_SECRET
+      timeout: 90
+    permissions:
+      - role: owner
+      - role: editor
+    comment: |
+      Clears a paused approval_gate and resumes execution. The approver's role
+      is verified inside the handler.
+  - name: saveWorkflow
+    definition:
+      kind: synchronous
+      handler: '{{WORKFLOW_HANDLER_BASE_URL}}/api/actions/save-workflow'
+      headers:
+        - name: x-workflow-action-secret
+          value_from_env: WORKFLOW_ACTION_SECRET
+    permissions:
+      - role: owner
+      - role: editor
+    comment: |
+      Atomically replaces a workflow's steps and triggers, re-applying the
+      privileged-step-type gating server-side.
+  - name: startWorkflowByWebhook
+    definition:
+      kind: synchronous
+      handler: '{{WORKFLOW_HANDLER_BASE_URL}}/api/actions/webhook-trigger'
+      headers:
+        - name: x-workflow-action-secret
+          value_from_env: WORKFLOW_ACTION_SECRET
+      timeout: 90
+    permissions:
+      - role: public
+    comment: |
+      Inbound endpoint for external systems. Exposed to the `public` role, so it
+      is reachable without a JWT; authorisation comes entirely from the opaque
+      webhook token, which is compared in constant time inside the handler.
+  - name: triggerWorkflowRun
+    definition:
+      kind: synchronous
+      handler: '{{WORKFLOW_HANDLER_BASE_URL}}/api/actions/trigger-workflow-run'
+      headers:
+        - name: x-workflow-action-secret
+          value_from_env: WORKFLOW_ACTION_SECRET
+      timeout: 90
+    permissions:
+      - role: owner
+      - role: editor
+    comment: |
+      Starts a run. viewer is intentionally absent: a viewer cannot trigger a
+      run, and the handler re-checks membership rather than trusting this list.
+custom_types:
+  enums: []
+  input_objects:
+    - name: WorkflowStepInput
+    - name: WorkflowTriggerInput
+    - name: WorkflowInput
+  objects:
+    - name: TriggerWorkflowRunOutput
+    - name: ApproveStepOutput
+    - name: SaveWorkflowOutput
+    - name: WebhookRunOutput
+  scalars: []

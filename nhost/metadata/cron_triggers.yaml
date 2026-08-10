@@ -1,0 +1,16 @@
+- name: workflow_scheduled_dispatcher
+  webhook: '{{WORKFLOW_HANDLER_BASE_URL}}/api/events/scheduled'
+  schedule: '* * * * *'
+  include_in_metadata: true
+  payload: {}
+  retry_conf:
+    num_retries: 2
+    retry_interval_seconds: 10
+    timeout_seconds: 60
+    tolerance_seconds: 120
+  headers:
+    - name: x-workflow-webhook-secret
+      value_from_env: WORKFLOW_WEBHOOK_SECRET
+  comment: |
+    Evaluates every active `scheduled` workflow_trigger against its cron
+    expression and starts runs for those that are due.

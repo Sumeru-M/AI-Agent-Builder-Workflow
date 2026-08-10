@@ -1,0 +1,102 @@
+table:
+  name: leads
+  schema: public
+object_relationships:
+  - name: organization
+    using:
+      foreign_key_constraint_on: org_id
+insert_permissions:
+  - role: editor
+    permission:
+      check:
+        organization:
+          members:
+            role:
+              _eq: editor
+            user_id:
+              _eq: X-Hasura-User-Id
+      columns:
+        - org_id
+        - email
+        - company
+        - note
+  - role: owner
+    permission:
+      check:
+        organization:
+          members:
+            role:
+              _eq: owner
+            user_id:
+              _eq: X-Hasura-User-Id
+      columns:
+        - org_id
+        - email
+        - company
+        - note
+select_permissions:
+  - role: editor
+    permission:
+      columns:
+        - id
+        - org_id
+        - email
+        - company
+        - note
+        - created_at
+      filter:
+        organization:
+          members:
+            role:
+              _eq: editor
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true
+  - role: owner
+    permission:
+      columns:
+        - id
+        - org_id
+        - email
+        - company
+        - note
+        - created_at
+      filter:
+        organization:
+          members:
+            role:
+              _eq: owner
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true
+  - role: viewer
+    permission:
+      columns:
+        - id
+        - org_id
+        - email
+        - company
+        - note
+        - created_at
+      filter:
+        organization:
+          members:
+            role:
+              _eq: viewer
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true
+event_triggers:
+  - name: lead_created
+    definition:
+      enable_manual: true
+      insert:
+        columns: '*'
+    retry_conf:
+      interval_sec: 10
+      num_retries: 2
+      timeout_sec: 60
+    webhook_from_env: WORKFLOW_HANDLER_DB_EVENT_URL
+    headers:
+      - name: x-workflow-webhook-secret
+        value_from_env: WORKFLOW_WEBHOOK_SECRET

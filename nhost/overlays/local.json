@@ -1,0 +1,20 @@
+[
+  {
+    "_comment": "Local-only overrides (RFC6902). The base nhost.toml keeps production-safe values; this overlay applies to the `local` subdomain only and is never used by a cloud project.",
+    "op": "replace",
+    "path": "/auth/rateLimit/bruteForce/limit",
+    "value": 200
+  },
+  {
+    "_comment": "Seeding creates four accounts in a burst, and the demo walkthrough signs in and out repeatedly across them. The default 10-per-5-minutes trips partway through and returns 429, which looks like a broken login.",
+    "op": "replace",
+    "path": "/auth/rateLimit/signups/limit",
+    "value": 200
+  },
+  {
+    "_comment": "The emails rate limit is deliberately left alone: raising it requires explicit SMTP settings, and config validation rejects the combination.",
+    "op": "replace",
+    "path": "/auth/rateLimit/global/limit",
+    "value": 2000
+  }
+]

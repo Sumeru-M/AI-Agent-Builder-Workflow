@@ -1,0 +1,77 @@
+table:
+  name: org_usage_summary
+  schema: public
+object_relationships:
+  - name: organization
+    using:
+      manual_configuration:
+        column_mapping:
+          org_id: id
+        insertion_order: null
+        remote_table:
+          name: organizations
+          schema: public
+select_permissions:
+  - role: editor
+    permission:
+      columns:
+        - org_id
+        - period_start
+        - quota_limit
+        - quota_used
+        - quota_remaining
+        - runs_this_month
+        - runs_succeeded_this_month
+        - runs_failed_this_month
+        - runs_paused
+        - avg_run_seconds_this_month
+      filter:
+        organization:
+          members:
+            role:
+              _eq: editor
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true
+  - role: owner
+    permission:
+      columns:
+        - org_id
+        - period_start
+        - quota_limit
+        - quota_used
+        - quota_remaining
+        - runs_this_month
+        - runs_succeeded_this_month
+        - runs_failed_this_month
+        - runs_paused
+        - avg_run_seconds_this_month
+      filter:
+        organization:
+          members:
+            role:
+              _eq: owner
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true
+  - role: viewer
+    permission:
+      columns:
+        - org_id
+        - period_start
+        - quota_limit
+        - quota_used
+        - quota_remaining
+        - runs_this_month
+        - runs_succeeded_this_month
+        - runs_failed_this_month
+        - runs_paused
+        - avg_run_seconds_this_month
+      filter:
+        organization:
+          members:
+            role:
+              _eq: viewer
+            user_id:
+              _eq: X-Hasura-User-Id
+      allow_aggregations: true
