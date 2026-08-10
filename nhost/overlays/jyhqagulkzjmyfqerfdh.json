@@ -1,0 +1,8 @@
+[
+  {
+    "_comment": "Cloud overrides (RFC6902) for the Nhost Cloud project `jyhqagulkzjmyfqerfdh`. The base nhost.toml keeps clientUrl on http://localhost:3000, which is correct for local development; this overlay points auth redirects at the deployed Vercel app without disturbing the local environment. Auth redirect links (email verification, password reset) resolve against this value.",
+    "op": "replace",
+    "path": "/auth/redirections/clientUrl",
+    "value": "https://ai-agent-builder-workflow.vercel.app"
+  }
+]

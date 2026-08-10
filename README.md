@@ -15,7 +15,7 @@ layers**.
 - [Local setup](#local-setup)
 - [Demo accounts](#demo-accounts)
 - [The Final Task walkthrough](#the-final-task-walkthrough)
-- [Deploying](#deploying)
+- [Deploying](#deploying) — full walkthrough in [DEPLOY.md](DEPLOY.md)
 - [Environment variables](#environment-variables)
 - [Project layout](#project-layout)
 
@@ -233,52 +233,25 @@ equivalent.
 
 ## Deploying
 
-Deployment is two independent pieces. **Deploy Nhost first** — you need its
-subdomain before the app can be configured, and the app's URL before Hasura can
-call back into it.
+Full step-by-step instructions, with checkpoints and troubleshooting, are in
+**[DEPLOY.md](DEPLOY.md)**.
 
-### 1. Nhost Cloud (backend)
+The short version — order matters, because each half needs a value from the
+other:
 
-1. Create a free project at [app.nhost.io](https://app.nhost.io). Note the
-   **subdomain** and **region**.
-2. Connect this GitHub repo to the project (**Settings → Git**). Nhost deploys
-   `nhost/migrations` and `nhost/metadata` on every push to the connected branch.
-3. Set the project secrets (**Settings → Secrets**) — these are what
-   `nhost/nhost.toml` interpolates:
+1. **Nhost Cloud** — create the project, connect this GitHub repo (it deploys
+   `nhost/migrations` and `nhost/metadata` on every push), and set the backend
+   secrets. Note the subdomain, region and admin secret.
+2. **Vercel** — import the repo (no overrides needed; the app is at the repo
+   root) and add the environment variables below.
+3. **Close the loop** — put the Vercel URL into Nhost's
+   `WORKFLOW_HANDLER_BASE_URL` and redeploy the backend.
+4. **Seed** the cloud database with `tools/seed.mjs`, then confirm with
+   `tools/verify.mjs`.
 
-   | Secret | Value |
-   | --- | --- |
-   | `WORKFLOW_HANDLER_BASE_URL` | your Vercel URL, e.g. `https://your-app.vercel.app` |
-   | `WORKFLOW_ACTION_SECRET` | `openssl rand -base64 32` |
-   | `WORKFLOW_WEBHOOK_SECRET` | `openssl rand -base64 32` |
-
-   Set `WORKFLOW_HANDLER_BASE_URL` to a placeholder for now and correct it after
-   step 2 below, then redeploy the backend.
-
-### 2. Vercel (frontend + handlers)
-
-1. Import the repo at [vercel.com/new](https://vercel.com/new). It is a standard
-   Next.js app at the repo root — no root-directory or build-command overrides.
-2. Add the environment variables from
-   [Environment variables](#environment-variables). `WORKFLOW_ACTION_SECRET` and
-   `WORKFLOW_WEBHOOK_SECRET` **must match** the Nhost secrets exactly, or Hasura's
-   calls into the app are rejected with 401.
-3. Deploy, then put the resulting URL into Nhost's `WORKFLOW_HANDLER_BASE_URL` and
-   redeploy the Nhost project.
-
-### 3. Seed the cloud database
-
-```bash
-NHOST_AUTH_URL=https://<subdomain>.auth.<region>.nhost.run/v1 \
-NHOST_GRAPHQL_URL=https://<subdomain>.hasura.<region>.nhost.run/v1/graphql \
-HASURA_GRAPHQL_ADMIN_SECRET=<your cloud admin secret> \
-node tools/seed.mjs
-```
-
-Finally set `clientUrl` in `nhost/nhost.toml` (`[auth.redirections]`) to your
-Vercel URL and push, so auth redirects land on the deployed app.
-
----
+> `WORKFLOW_ACTION_SECRET` and `WORKFLOW_WEBHOOK_SECRET` must be **identical**
+> in Nhost and Vercel. If they differ, Hasura's calls into the app are rejected
+> with `401` and every run fails. This is the most common deployment mistake.
 
 ## Environment variables
 

@@ -16,11 +16,5 @@
     "op": "replace",
     "path": "/auth/rateLimit/global/limit",
     "value": 2000
-  },
-
-  {
-    "op": "replace",
-    "path": "/auth/redirections/clientUrl",
-    "value": "https://ai-agent-builder-workflow.vercel.app"
   }
 ]
