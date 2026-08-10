@@ -320,9 +320,53 @@ straight to completion.
 | Sign-in returns `429` | Auth rate limit | Wait five minutes. The local overlay raises this; production limits are intentionally left strict |
 | Sign-up rejects a display name | Nhost validates against `^[\p{L}\p{N}\p{S} ,.'-]+$` | Avoid brackets and punctuation in display names |
 | `llm_call` output says `"stubbed": true` | `GEMINI_API_KEY` is not set in Vercel | Add it and redeploy, or accept the documented stub |
+| `llm_call` fails with `Gemini returned HTTP 429` | The API key's free quota is exhausted | See [LLM quota](#llm-quota-429) below |
+| First request after a quiet period hangs, then works | Nhost free-tier projects sleep when idle; the first call wakes them | Warm the project before demoing — see [Cold starts](#cold-starts) |
 | `http_request` step fails with 5xx | The external API is down; the engine already retried | Point the step at a different URL in the builder |
 | Empty org switcher after signing in | The seed did not run against this database | Re-run Part 4 with the cloud URLs |
 | `nhost: command not found` | CLI not on `PATH` | Use `npx nhost …`, or `export PATH="$HOME/.local/bin:$PATH"` |
+
+### Cold starts
+
+Nhost free-tier projects sleep after a period of inactivity. The first request
+after that connects (TLS completes) but then hangs for up to a minute while the
+services wake — which looks exactly like a broken deployment. Subsequent
+requests are fast.
+
+**Before recording or demoing, warm it up** and confirm you get a fast response:
+
+```bash
+curl -s -o /dev/null -w "%{http_code} in %{time_total}s\n" \
+  -X POST https://<subdomain>.hasura.<region>.nhost.run/v1/graphql \
+  -H 'content-type: application/json' -d '{"query":"{__typename}"}'
+```
+
+Run it twice. The second call should return `200` in well under a second.
+
+### LLM quota (429)
+
+A `429` from Gemini means the key's free allowance is spent, not that anything
+is misconfigured — the request reached Google and was refused. The step retries
+(2 attempts by default) and then fails the run, which is deliberate: silently
+substituting a stub would fake a model response and hide the failure.
+
+The full error is recorded on the `step_runs` row and names the exact quota,
+so check there first — a per-minute limit clears in about a minute, a per-day
+limit does not:
+
+```graphql
+{ step_runs(order_by: {created_at: desc}, limit: 1) { status attempt_count error } }
+```
+
+Three ways out, cheapest first:
+
+1. **Wait**, if the message names a per-minute limit.
+2. **Switch model** — set `GEMINI_MODEL` in Vercel to a model with a more
+   generous free tier (e.g. `gemini-2.0-flash-lite`) and redeploy. No code
+   change; the model is already read from the environment.
+3. **Unset `GEMINI_API_KEY`** and redeploy to fall back to the documented stub.
+   The workflow still runs end to end and the `conditional_branch` still flips
+   on input — the output is just labelled `"stubbed": true`.
 
 ### Reading logs
 

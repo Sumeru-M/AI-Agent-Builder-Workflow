@@ -145,8 +145,18 @@ async function llmCall(ctx: StepContext): Promise<StepResult> {
     const body = await response.text().catch(() => "");
     // 4xx other than 429 is a bad request; retrying will not help.
     const retryable = response.status === 429 || response.status >= 500;
+
+    // Collapse whitespace and keep enough of the body to be actionable. A 429
+    // names the specific quota that was exhausted (per-minute vs per-day) and
+    // often a retryDelay — truncating that away leaves an operator unable to
+    // tell a 60-second blip from a spent daily allowance.
+    const detail = body.replace(/\s+/g, " ").trim().slice(0, 1200);
+    const retryAfter = response.headers.get("retry-after");
+
     throw new StepFailure(
-      `Gemini returned HTTP ${response.status}: ${body.slice(0, 300)}`,
+      `Gemini returned HTTP ${response.status}` +
+        (retryAfter ? ` (retry-after: ${retryAfter}s)` : "") +
+        `: ${detail}`,
       retryable,
     );
   }
