@@ -81,5 +81,25 @@ export async function handleNhostProxy(
   });
 
   // Refresh only when the token expires within the next 60 seconds.
-  return nhost.refreshSession(60);
+  //
+  // A failed refresh must never take the navigation down with it. This runs in
+  // the proxy, on EVERY request, so an exception here turns every page load and
+  // every client-side link into a 500 — which in the browser looks like buttons
+  // silently doing nothing rather than like an auth problem.
+  //
+  // Refresh legitimately fails for reasons that say nothing about whether the
+  // caller is signed in: the auth service rate-limits (429) after a burst of
+  // sign-ins, or a free-tier backend is still waking. In those cases the
+  // already-stored session is usually still valid, so fall back to it and let
+  // the request proceed. A genuinely expired session still fails downstream at
+  // Hasura, where it belongs.
+  try {
+    return await nhost.refreshSession(60);
+  } catch (error) {
+    console.warn(
+      "[proxy] session refresh failed, continuing with the stored session:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return nhost.getUserSession();
+  }
 }

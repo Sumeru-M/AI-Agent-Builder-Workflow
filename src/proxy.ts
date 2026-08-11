@@ -20,7 +20,18 @@ export async function proxy(request: NextRequest) {
   // session refresh for them would be pointless work.
   if (path.startsWith("/api/")) return response;
 
-  const session = await handleNhostProxy(request, response);
+  // Belt and braces: handleNhostProxy already swallows refresh failures, but
+  // anything unexpected here would break EVERY navigation rather than one
+  // feature. Failing open is safe precisely because this is not the security
+  // boundary — Hasura row permissions and the Action handlers are, and both are
+  // enforced server-side against a verified JWT no matter what happens here.
+  let session = null;
+  try {
+    session = await handleNhostProxy(request, response);
+  } catch (error) {
+    console.error("[proxy] unexpected failure, allowing the request through:", error);
+    return response;
+  }
 
   const isPublic = PUBLIC_ROUTES.includes(path);
 

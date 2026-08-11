@@ -143,19 +143,33 @@ async function main() {
       }
     }
   `);
-  check("...but the same user as `viewer` sees exactly their org", r.data?.organizations?.length === 1, errText(r));
+  const viewerOrgs = r.data?.organizations ?? [];
+  check(
+    "...but the same user as `viewer` sees exactly their own org",
+    viewerOrgs.length === 1 && viewerOrgs[0].id === orgA.id,
+    `saw ${JSON.stringify(viewerOrgs)} ${errText(r)}`,
+  );
 
+  // Asserts the invariant, not a count. An earlier version required exactly one
+  // workflow, which failed as soon as someone created a second one through the
+  // UI — reporting a broken isolation boundary when nothing was wrong. What
+  // matters is that every row returned belongs to the caller's org and that
+  // Org A's workflow is absent, however many exist.
   r = await asUser(ownerB, "owner", /* GraphQL */ `
     query {
       workflows {
         id
+        org_id
       }
     }
   `);
+  const visibleToB = r.data?.workflows ?? [];
   check(
-    "Org B owner listing workflows sees only their own",
-    r.data?.workflows?.length === 1 && r.data.workflows[0].id === wfB.id,
-    errText(r),
+    "Org B owner listing workflows sees only Org B's",
+    visibleToB.length > 0 &&
+      visibleToB.every((w) => w.org_id === orgB.id) &&
+      !visibleToB.some((w) => w.id === wfA.id),
+    `saw ${visibleToB.length}: ${JSON.stringify(visibleToB)}`,
   );
 
   // =====================================================================
