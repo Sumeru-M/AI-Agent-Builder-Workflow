@@ -42,7 +42,10 @@ const STEP_TEMPLATES: Record<string, unknown> = {
   llm_call: {
     prompt:
       "Classify the urgency of this request as exactly one word, URGENT or NORMAL:\n{{ input.text }}",
-    max_output_tokens: 64,
+    // Budget for the model's internal reasoning, not just the answer — see
+    // the note in tools/seed.mjs.
+    max_output_tokens: 256,
+    thinking_budget: 0,
   },
   http_request: { method: "GET", url: "https://api.github.com/repos/hasura/graphql-engine" },
   conditional_branch: {

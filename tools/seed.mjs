@@ -151,7 +151,12 @@ function demoSteps() {
           "You are a triage assistant. Answer with exactly one word and nothing else.",
         prompt:
           "Classify the urgency of this incident report as exactly one word, either URGENT or NORMAL.\n\nReport: {{ input.text }}",
-        max_output_tokens: 16,
+        // Sized for the model, not the answer. Current Gemini models are
+        // thinking models and consume output budget on internal reasoning
+        // before emitting text; a budget of ~16 returns no text at all.
+        // thinking_budget: 0 keeps the reply immediate and deterministic.
+        max_output_tokens: 256,
+        thinking_budget: 0,
       },
     },
     {

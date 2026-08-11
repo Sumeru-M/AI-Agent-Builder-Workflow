@@ -62,8 +62,17 @@ export async function withRetry<T>(
 // ---------------------------------------------------------------------------
 
 interface GeminiResponse {
-  candidates?: { content?: { parts?: { text?: string }[] } }[];
+  candidates?: {
+    content?: { parts?: { text?: string }[] };
+    finishReason?: string;
+  }[];
   promptFeedback?: { blockReason?: string };
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+    totalTokenCount?: number;
+  };
 }
 
 /** Words that make an incident report read as urgent. */
@@ -107,7 +116,17 @@ async function llmCall(ctx: StepContext): Promise<StepResult> {
   const config = renderDeep(ctx.step.config as Json, ctx.context) as Record<string, Json>;
   const prompt = asString(config.prompt).trim();
   const system = asString(config.system).trim();
-  const maxOutputTokens = Number(config.max_output_tokens ?? 512);
+
+  // Generous default. Current Gemini models are "thinking" models: they spend
+  // output budget on internal reasoning before emitting any visible text, so a
+  // budget sized for the answer alone ("one word") returns a candidate with no
+  // text at all and finishReason MAX_TOKENS.
+  const maxOutputTokens = Math.max(64, Number(config.max_output_tokens ?? 512));
+
+  // Thinking is disabled by default for the same reason — these steps want a
+  // short deterministic answer, not deliberation. Set `thinking_budget` to a
+  // positive number to allow it, or -1 to let the model decide.
+  const thinkingBudget = Number(config.thinking_budget ?? 0);
 
   if (!prompt) throw new StepFailure("llm_call step has an empty prompt", false);
 
@@ -136,7 +155,13 @@ async function llmCall(ctx: StepContext): Promise<StepResult> {
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
-      generationConfig: { maxOutputTokens, temperature: 0.2 },
+      generationConfig: {
+        maxOutputTokens,
+        temperature: 0.2,
+        // Ignored by models that do not support thinking, so this is safe to
+        // send unconditionally across model generations.
+        thinkingConfig: { thinkingBudget },
+      },
     }),
     signal: AbortSignal.timeout(30_000),
   });
@@ -170,10 +195,38 @@ async function llmCall(ctx: StepContext): Promise<StepResult> {
     );
   }
 
-  const text = payload.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-  if (!text) throw new StepFailure("Gemini returned an empty completion", true);
+  const candidate = payload.candidates?.[0];
+  const text = candidate?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
 
-  return { output: { text: text.trim(), model, stubbed: false, prompt } };
+  if (!text) {
+    const reason = candidate?.finishReason ?? "unknown";
+    const thoughts = payload.usageMetadata?.thoughtsTokenCount ?? 0;
+
+    // MAX_TOKENS with no text means the budget was spent before any answer was
+    // produced — retrying identical parameters just burns quota.
+    const budgetExhausted = reason === "MAX_TOKENS";
+
+    throw new StepFailure(
+      `Gemini returned no text (finishReason: ${reason}` +
+        (thoughts ? `, ${thoughts} thinking tokens` : "") +
+        `, maxOutputTokens: ${maxOutputTokens}, thinkingBudget: ${thinkingBudget}).` +
+        (budgetExhausted
+          ? " The output budget was consumed before any text was emitted." +
+            " Raise max_output_tokens on this step, or keep thinking_budget at 0."
+          : ""),
+      !budgetExhausted,
+    );
+  }
+
+  return {
+    output: {
+      text: text.trim(),
+      model,
+      stubbed: false,
+      prompt,
+      finish_reason: candidate?.finishReason ?? null,
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------
