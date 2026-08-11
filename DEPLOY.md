@@ -326,6 +326,35 @@ straight to completion.
 | Empty org switcher after signing in | The seed did not run against this database | Re-run Part 4 with the cloud URLs |
 | `nhost: command not found` | CLI not on `PATH` | Use `npx nhost …`, or `export PATH="$HOME/.local/bin:$PATH"` |
 
+### Which build is actually live?
+
+Environment-variable changes only take effect on a **new deployment** — editing
+them in the dashboard does nothing to the running build. Vercel also refuses to
+redeploy an older deployment ("This deployment can not be redeployed. Please try
+again from a fresh commit"), so the fix is always to push a commit.
+
+Rather than guessing, ask the app:
+
+```bash
+curl -s https://<your-app>.vercel.app/api/health | python3 -m json.tool
+```
+
+```json
+{
+  "commit": "20e4f63",
+  "environment": "production",
+  "config": {
+    "llm_model": "gemini-2.0-flash-lite",
+    "gemini_key_present": true,
+    "action_secret_set": true
+  }
+}
+```
+
+Compare `commit` against `git log -1 --format=%h`. If they differ, the build is
+stale and no amount of dashboard editing will change its behaviour. The endpoint
+reports only whether secrets are *present*, never their values.
+
 ### Cold starts
 
 Nhost free-tier projects sleep after a period of inactivity. The first request
