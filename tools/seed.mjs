@@ -154,9 +154,7 @@ function demoSteps() {
         // Sized for the model, not the answer. Current Gemini models are
         // thinking models and consume output budget on internal reasoning
         // before emitting text; a budget of ~16 returns no text at all.
-        // thinking_budget: 0 keeps the reply immediate and deterministic.
-        max_output_tokens: 256,
-        thinking_budget: 0,
+        max_output_tokens: 1024,
       },
     },
     {

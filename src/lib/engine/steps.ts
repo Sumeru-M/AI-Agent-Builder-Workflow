@@ -120,13 +120,18 @@ async function llmCall(ctx: StepContext): Promise<StepResult> {
   // Generous default. Current Gemini models are "thinking" models: they spend
   // output budget on internal reasoning before emitting any visible text, so a
   // budget sized for the answer alone ("one word") returns a candidate with no
-  // text at all and finishReason MAX_TOKENS.
-  const maxOutputTokens = Math.max(64, Number(config.max_output_tokens ?? 512));
+  // text at all and finishReason MAX_TOKENS. Headroom is cheap; a starved
+  // budget fails the whole run.
+  const maxOutputTokens = Math.max(64, Number(config.max_output_tokens ?? 1024));
 
-  // Thinking is disabled by default for the same reason — these steps want a
-  // short deterministic answer, not deliberation. Set `thinking_budget` to a
-  // positive number to allow it, or -1 to let the model decide.
-  const thinkingBudget = Number(config.thinking_budget ?? 0);
+  // thinkingConfig is sent ONLY when a step asks for it. It is not universally
+  // accepted — models that do not support it reject the whole request with
+  // 400 INVALID_ARGUMENT rather than ignoring the field, so sending it by
+  // default breaks every model that lacks it. Omitting it lets each model
+  // apply its own default, which is the portable behaviour.
+  const rawThinking = config.thinking_budget;
+  const thinkingBudget =
+    rawThinking === undefined || rawThinking === null ? null : Number(rawThinking);
 
   if (!prompt) throw new StepFailure("llm_call step has an empty prompt", false);
 
@@ -158,9 +163,7 @@ async function llmCall(ctx: StepContext): Promise<StepResult> {
       generationConfig: {
         maxOutputTokens,
         temperature: 0.2,
-        // Ignored by models that do not support thinking, so this is safe to
-        // send unconditionally across model generations.
-        thinkingConfig: { thinkingBudget },
+        ...(thinkingBudget === null ? {} : { thinkingConfig: { thinkingBudget } }),
       },
     }),
     signal: AbortSignal.timeout(30_000),
@@ -209,7 +212,7 @@ async function llmCall(ctx: StepContext): Promise<StepResult> {
     throw new StepFailure(
       `Gemini returned no text (finishReason: ${reason}` +
         (thoughts ? `, ${thoughts} thinking tokens` : "") +
-        `, maxOutputTokens: ${maxOutputTokens}, thinkingBudget: ${thinkingBudget}).` +
+        `, maxOutputTokens: ${maxOutputTokens}).` +
         (budgetExhausted
           ? " The output budget was consumed before any text was emitted." +
             " Raise max_output_tokens on this step, or keep thinking_budget at 0."
