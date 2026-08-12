@@ -63,41 +63,56 @@ export const ORG_WORKFLOWS = /* GraphQL */ `
   }
 `;
 
-/** A single workflow for the builder. */
-export const WORKFLOW_DETAIL = /* GraphQL */ `
-  query WorkflowDetail($id: uuid!) {
-    workflows_by_pk(id: $id) {
-      id
-      org_id
-      name
-      description
-      is_active
-      steps(order_by: { position: asc }) {
+/**
+ * A single workflow for the builder.
+ *
+ * Built per-role rather than as one constant, because `webhook_secret` is
+ * readable only by `owner` (it is a bearer credential — anyone holding it can
+ * start runs without signing in). Hasura removes a column a role cannot select
+ * from that role's schema entirely, so asking for it as an editor or viewer is
+ * a *validation* error — "field 'webhook_secret' not found" — which fails the
+ * whole query, not just that field.
+ *
+ * A `@include(if: $isOwner)` directive does not help: validation happens
+ * against the schema before directives are evaluated, so the field must be
+ * absent from the document itself.
+ */
+export function workflowDetailQuery(isOwner: boolean): string {
+  return /* GraphQL */ `
+    query WorkflowDetail($id: uuid!) {
+      workflows_by_pk(id: $id) {
         id
-        position
-        type
+        org_id
         name
-        config
-      }
-      triggers {
-        id
-        type
+        description
         is_active
-        config
-        cron_expression
-        watched_table
-        webhook_secret
-      }
-      runs(limit: 10, order_by: { started_at: desc }) {
-        id
-        status
-        trigger_type
-        started_at
-        finished_at
+        steps(order_by: { position: asc }) {
+          id
+          position
+          type
+          name
+          config
+        }
+        triggers {
+          id
+          type
+          is_active
+          config
+          cron_expression
+          watched_table
+          ${isOwner ? "webhook_secret" : ""}
+        }
+        runs(limit: 10, order_by: { started_at: desc }) {
+          id
+          status
+          trigger_type
+          started_at
+          finished_at
+        }
       }
     }
-  }
-`;
+  `;
+}
 
 /** Reference data for the builder's dropdowns. */
 export const TYPE_CATALOG = /* GraphQL */ `

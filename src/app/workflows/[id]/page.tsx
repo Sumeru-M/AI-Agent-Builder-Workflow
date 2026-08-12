@@ -12,7 +12,7 @@ import {
   SAVE_WORKFLOW,
   TRIGGER_WORKFLOW_RUN,
   TYPE_CATALOG,
-  WORKFLOW_DETAIL,
+  workflowDetailQuery,
 } from "@/lib/graphql/operations";
 
 interface StepDraft {
@@ -107,7 +107,7 @@ function BuilderInner() {
             }[];
             runs: { id: string; status: string; trigger_type: string; started_at: string }[];
           } | null;
-        }>(WORKFLOW_DETAIL, { id: params.id });
+        }>(workflowDetailQuery(isOwner), { id: params.id });
 
         const wf = data.workflows_by_pk;
         if (!wf) {
@@ -145,7 +145,7 @@ function BuilderInner() {
     } finally {
       setLoading(false);
     }
-  }, [gql, isNew, params.id, role]);
+  }, [gql, isNew, params.id, role, isOwner]);
 
   useAsyncEffect(load, [load]);
 
