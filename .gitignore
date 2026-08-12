@@ -45,3 +45,7 @@ next-env.d.ts
 .nhost/
 .env.local
 .env*.local
+
+# Local-only deployment runbook (kept out of the submitted repo)
+DEPLOY.md
+RECORDING.md

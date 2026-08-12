@@ -15,7 +15,7 @@ layers**.
 - [Local setup](#local-setup)
 - [Demo accounts](#demo-accounts)
 - [The Final Task walkthrough](#the-final-task-walkthrough)
-- [Deploying](#deploying) — full walkthrough in [DEPLOY.md](DEPLOY.md)
+- [Deploying](#deploying)
 - [Environment variables](#environment-variables)
 - [Project layout](#project-layout)
 
@@ -233,10 +233,8 @@ equivalent.
 
 ## Deploying
 
-Full step-by-step instructions, with checkpoints and troubleshooting, are in
-**[DEPLOY.md](DEPLOY.md)**.
-
-The short version — order matters, because each half needs a value from the
+Deployment is two halves — Nhost Cloud for the backend, Vercel for the frontend
+and the Action handlers. Order matters, because each half needs a value from the
 other:
 
 1. **Nhost Cloud** — create the project, connect this GitHub repo (it deploys
@@ -252,6 +250,38 @@ other:
 > `WORKFLOW_ACTION_SECRET` and `WORKFLOW_WEBHOOK_SECRET` must be **identical**
 > in Nhost and Vercel. If they differ, Hasura's calls into the app are rejected
 > with `401` and every run fails. This is the most common deployment mistake.
+
+Auth redirects are pointed at the deployed app with a per-subdomain
+configuration overlay (`nhost/overlays/<subdomain>.json`) rather than by editing
+`clientUrl` in `nhost.toml`, so local development and the cloud project stay
+correct at the same time.
+
+### Checking a deployment
+
+`GET /api/health` reports which build is live and which optional integrations
+are configured — useful because environment-variable changes only take effect on
+a **new** deployment, never on a running one:
+
+```bash
+curl -s https://<your-app>.vercel.app/api/health
+```
+
+```json
+{ "commit": "f401b1c", "environment": "production",
+  "config": { "llm_model": "gemini-flash-latest", "gemini_key_present": true } }
+```
+
+It reports only whether secrets are *present*, never their values. Compare
+`commit` against `git log -1 --format=%h`; if they differ, the build is stale.
+
+Two things worth knowing when running the live demo:
+
+- **Cold starts.** Nhost free-tier projects sleep when idle. The first request
+  connects and then hangs for up to a minute while services wake, which looks
+  like a broken deployment. Send one warm-up request first.
+- **Auth rate limits.** Nhost Cloud allows roughly 10 sign-ins per 5 minutes.
+  Signing in and out across four demo accounts can trip it and return `429`.
+  Use a separate browser profile per account and keep the sessions open.
 
 ## Environment variables
 
